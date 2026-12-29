@@ -6,6 +6,8 @@
   <title>Gasflaschen Rechner</title>
 
   <style>
+    * { box-sizing: border-box; }
+
     body {
       font-family: Arial, sans-serif;
       text-align: center;
@@ -14,50 +16,67 @@
       margin: 0;
     }
 
+    .app {
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
     h2 {
-      margin-bottom: 20px;
+      margin: 0 0 20px;
     }
 
     .top-row {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 12px;
     }
 
     input, select {
-      padding: 12px;
-      margin: 8px;
+      display: block;
+      width: 100%;
+      height: 48px;
+      padding: 0 12px;
+      margin-top: 4px;
       font-size: 18px;
+      color: #222;
+      background: white;
       border-radius: 10px;
       border: 1px solid #ccc;
     }
 
-    input {
-      width: 85%;
-      max-width: 350px;
-    }
-
-    select {
-      width: 90%;
-      max-width: 400px;
-    }
+    input[readonly] { background: #eee; }
 
     button {
+      display: block;
+      width: 100%;
       padding: 14px;
       font-size: 18px;
       background: #2c7be5;
       color: white;
       border: none;
       border-radius: 10px;
-      width: 90%;
-      max-width: 400px;
       margin-top: 10px;
+      cursor: pointer;
     }
 
-    .reset-btn {
-      background: #dc3545;
+    .timer-btn { background: #1e7e34; margin: 0 0 12px; }
+    .timer-btn.an { background: #b45309; }
+    .reset-btn { background: #dc3545; }
+
+    .undo-btn {
+      background: none;
+      color: #555;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      padding: 10px;
     }
 
     .result {
@@ -67,18 +86,19 @@
       line-height: 1.5;
     }
 
+    .result:empty { display: none; }
+
     .info {
       font-size: 14px;
-      margin-top: 10px;
+      line-height: 1.4;
+      margin-top: 12px;
       color: #555;
     }
 
     .bar-container {
-      width: 90%;
-      max-width: 500px;
       background: #ddd;
       border-radius: 20px;
-      margin: 25px auto;
+      margin: 25px 0;
       height: 30px;
       overflow: hidden;
     }
@@ -96,345 +116,563 @@
     .history {
       margin-top: 25px;
       text-align: left;
-      max-width: 500px;
-      margin-left: auto;
-      margin-right: auto;
+      line-height: 1.5;
       background: white;
       padding: 15px;
       border-radius: 10px;
     }
+
+    .karte {
+      text-align: left;
+      background: white;
+      color: #222;
+      border: 2px solid #ccc;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .karte.aktiv { border-color: #2c7be5; }
+    .karte b { display: block; font-size: 17px; overflow-wrap: anywhere; }
+
+    .mini {
+      display: block;
+      height: 8px;
+      margin-top: 6px;
+      background: #ddd;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .mini span { display: block; height: 100%; }
+
+    .add-btn {
+      background: none;
+      color: #1f5fb8;
+      border: 2px dashed #2c7be5;
+      margin-bottom: 24px;
+    }
+
+    [hidden] { display: none !important; }
   </style>
 </head>
 
 <body>
+<div class="app">
 
 <h2>🔥 Gasflaschen Rechner</h2>
 
+<div id="flaschen"></div>
+<button class="add-btn" onclick="flascheHinzufuegen()">➕ Flasche hinzufügen</button>
+
+<label>Name der Flasche
+  <input type="text" id="name" maxlength="40" placeholder="z. B. Bräter links">
+</label>
+
 <div class="top-row">
 
-  <select id="preset" onchange="presetSetzen()">
-    <option value="">Flaschentyp</option>
-    <option value="5">5 kg</option>
-    <option value="11">11 kg</option>
-  </select>
+  <label>Flaschentyp
+    <select id="preset" onchange="presetSetzen()">
+      <option value="">Bitte wählen</option>
+      <option value="5">5 kg</option>
+      <option value="11">11 kg</option>
+    </select>
+  </label>
 
-  <input type="number" id="preis" placeholder="Preis (€)" style="width:120px;">
+  <label>Preis (€)
+    <input type="number" id="preis" min="0" step="any" inputmode="decimal">
+  </label>
 
 </div>
 
+<label>Grill
 <select id="grill" onchange="grillSetzen()">
 
   <option value="">Grill wählen</option>
 
   <optgroup label="Weber">
-    <option value="0.35">Spirit II E-210</option>
-    <option value="0.45">Spirit E-310</option>
-    <option value="0.55">Spirit EPX-315</option>
-    <option value="0.65">Genesis II E-410</option>
-    <option value="0.75">Genesis EX-435</option>
-    <option value="0.90">Genesis EPX-435</option>
     <option value="1.20">Genesis II E-610</option>
-    <option value="1.30">Summit S-670</option>
-    <option value="0.30">Traveler</option>
-    <option value="0.25">Q1200</option>
-    <option value="0.35">Q2200</option>
-    <option value="0.45">Q3200</option>
   </optgroup>
 
-  <optgroup label="Napoleon">
-    <option value="0.55">Freestyle 365</option>
-    <option value="0.65">Rogue 425</option>
-    <option value="0.75">Rogue XT 425</option>
-    <option value="0.90">Prestige 500</option>
-    <option value="1.10">Prestige Pro 665</option>
-    <option value="1.30">Phantom Prestige 500</option>
-    <option value="0.30">TravelQ 285</option>
+  <optgroup label="Gastrobräter / Gasbräter">
+    <option value="0.73">Gastrobräter 3-flammig (10 kW)</option>
+    <option value="0.85">Gastrobräter 3-flammig (10,8 kW)</option>
+    <option value="0.82">Gastrobräter 3-flammig (11 kW)</option>
   </optgroup>
 
-  <optgroup label="Broil King">
-    <option value="0.55">Crown 420</option>
-    <option value="0.75">Baron 490</option>
-    <option value="0.85">Baron S590</option>
-    <option value="1.00">Regal S590</option>
-    <option value="1.20">Imperial S690</option>
-    <option value="0.30">Porta-Chef 320</option>
-  </optgroup>
-
-  <optgroup label="Burnhard">
-    <option value="0.25">Wayne</option>
-    <option value="0.55">Fred Jr.</option>
-    <option value="0.75">Big Fred Deluxe</option>
-    <option value="0.90">Big Fred 4-Brenner</option>
-    <option value="1.10">Earl 4-Brenner</option>
-  </optgroup>
-
-  <optgroup label="Tenneker">
-    <option value="0.45">Tenneker TG3</option>
-    <option value="0.65">Tenneker Halo TG5</option>
-    <option value="0.85">Tenneker Carbon TG5</option>
-  </optgroup>
-
-  <optgroup label="Baumarkt / Sonstige">
-    <option value="0.35">Enders Urban</option>
-    <option value="0.55">Enders Monroe 3</option>
-    <option value="0.75">Enders Kansas Pro</option>
-    <option value="0.40">Landmann Triton</option>
-    <option value="0.60">Rösle Videro G3</option>
-    <option value="0.80">Rösle Videro G4-S</option>
+  <optgroup label="Fritteuse">
+    <option value="1.01">METRO Gasfritteuse GGF1700 (13 kW)</option>
   </optgroup>
 
 </select>
+</label>
 
-<input type="number" id="tara" placeholder="Leergewicht (kg)">
-<input type="number" id="gesamt" placeholder="Aktuelles Gewicht (kg)">
-<input type="number" id="maxGas" placeholder="Max. Gasfüllung (kg)">
-<input type="number" id="verbrauch" placeholder="Verbrauch (kg/h)">
+<div class="top-row">
+  <label>Leergewicht (kg)
+    <input type="number" id="tara" min="0" step="any" inputmode="decimal">
+  </label>
+  <label>Max. Gasfüllung (kg)
+    <input type="number" id="maxGas" min="0" step="any" inputmode="decimal">
+  </label>
+</div>
+
+<div class="top-row">
+  <label>Aktuelles Gewicht (kg)
+    <input type="number" id="gesamt" min="0" step="any" inputmode="decimal">
+  </label>
+  <label>Verbrauch (kg/h)
+    <input type="number" id="verbrauch" min="0" step="any" inputmode="decimal">
+  </label>
+</div>
+
+<label>Gegrillte Stunden seit der letzten Messung
+  <input type="number" id="stunden" min="0" step="any" inputmode="decimal" placeholder="z. B. 1,5">
+</label>
+
+<button id="timerBtn" class="timer-btn" onclick="timerUmschalten()">▶️ Grill an</button>
 
 <button onclick="berechnen()">Berechnen</button>
 
-<button onclick="resetFlasche()" class="reset-btn">
-Neue Flasche
-</button>
+<button onclick="resetFlasche()" class="reset-btn">Flasche gewechselt</button>
+
+<button onclick="flascheEntfernen()" class="undo-btn" id="entfernenBtn">Diese Flasche aus der Liste entfernen</button>
 
 <div class="info">
-ℹ️ Nach der zweiten Messung berechnet die App automatisch deinen tatsächlichen Gasverbrauch.
+ℹ️ Miss die Grillzeit mit „Grill an“ und „Grill aus“ oder trage die Stunden selbst ein. Ab der zweiten Messung berechnet die App daraus deinen tatsächlichen Gasverbrauch.
 </div>
 
+<div class="result" id="meldung" role="status"></div>
 <div class="result" id="output"></div>
 <div class="result" id="dauer"></div>
 <div class="result" id="countdown"></div>
 <div class="result" id="warnung"></div>
 <div class="result" id="kostenVerbraucht"></div>
 
-<div class="bar-container">
+<div class="bar-container" id="barContainer" hidden>
   <div id="bar" class="bar"></div>
 </div>
 
-<div class="history" id="verlauf"></div>
+<div class="history" id="verlaufBox" hidden>
+  <b>📊 Verlauf:</b><br><br>
+  <div id="verlauf"></div>
+  <button class="undo-btn" onclick="letzteLoeschen()">Letzte Messung löschen</button>
+</div>
+
+</div>
 
 <script>
 
-let countdownInterval;
+const SPEICHER = "gasrechner";
+const FELDER = ["name", "preset", "preis", "tara", "gesamt", "maxGas", "verbrauch", "stunden"];
 
-// Flaschen Preset
-function presetSetzen() {
+const el = id => document.getElementById(id);
+const zahl = id => parseFloat(el(id).value);
+const komma = (wert, stellen) => wert.toFixed(stellen).replace(".", ",");
 
-  let preset = document.getElementById("preset").value;
+// verlauf: Messungen der aktuellen Füllung
+// timerStart: Zeitpunkt, seit dem der Grill läuft (null = aus)
+// timerBasis: Stunden, die beim Einschalten schon eingetragen waren
+const leereFlasche = name =>
+  ({ felder: { name: name }, grill: "", verlauf: [], timerStart: null, timerBasis: 0 });
 
-  if (preset == "5") {
-    document.getElementById("maxGas").value = 5;
-  }
+let flaschen = [leereFlasche("Flasche 1")];
+let aktiv = 0;
+let daten = flaschen[0]; // immer die gerade ausgewählte Flasche
 
-  if (preset == "11") {
-    document.getElementById("maxGas").value = 11;
+let timerInterval;
+
+// ---------- Speichern und Laden ----------
+
+function speichern() {
+  FELDER.forEach(id => daten.felder[id] = el(id).value);
+  // Name statt Wert, weil mehrere Grills denselben Verbrauch haben
+  daten.grill = el("grill").value ? el("grill").selectedOptions[0].text : "";
+
+  try {
+    localStorage.setItem(SPEICHER, JSON.stringify({ aktiv: aktiv, flaschen: flaschen }));
+  } catch (e) {
+    el("meldung").innerText = "⚠️ Daten konnten nicht gespeichert werden.";
   }
 }
 
-// Grill Auswahl
-function grillSetzen() {
+function laden() {
+  try {
+    const text = localStorage.getItem(SPEICHER);
 
-  let wert = document.getElementById("grill").value;
+    if (text) {
+      const inhalt = JSON.parse(text);
+      // Frühere Version: nur eine Flasche, ohne Liste
+      const liste = Array.isArray(inhalt.flaschen) ? inhalt.flaschen : [inhalt];
 
-  if (wert) {
-    document.getElementById("verbrauch").value = wert;
-  }
-}
-
-// Reset
-function resetFlasche() {
-  localStorage.clear();
-  location.reload();
-}
-
-// Hauptfunktion
-function berechnen() {
-
-  let tara = parseFloat(document.getElementById("tara").value);
-  let gesamt = parseFloat(document.getElementById("gesamt").value);
-  let maxGas = parseFloat(document.getElementById("maxGas").value);
-  let verbrauch = parseFloat(document.getElementById("verbrauch").value);
-  let preis = parseFloat(document.getElementById("preis").value);
-
-  if (isNaN(tara) || isNaN(gesamt) || isNaN(maxGas)) {
-
-    document.getElementById("output").innerText =
-      "Bitte alle Werte eingeben!";
-
-    return;
-  }
-
-  let rest = gesamt - tara;
-
-  if (rest < 0) {
-
-    document.getElementById("output").innerText =
-      "Fehlerhafte Werte!";
-
-    return;
-  }
-
-  // Automatischer Verbrauch
-  let lastRest = localStorage.getItem("lastRest");
-  let lastTime = localStorage.getItem("lastTime");
-
-  if (lastRest && lastTime) {
-
-    let diffGas = lastRest - rest;
-    let diffZeit = (Date.now() - lastTime) / 3600000;
-
-    if (diffGas > 0 && diffZeit > 0) {
-
-      verbrauch = diffGas / diffZeit;
-
-      document.getElementById("verbrauch").value =
-        verbrauch.toFixed(2);
-    }
-  }
-
-  localStorage.setItem("lastRest", rest);
-  localStorage.setItem("lastTime", Date.now());
-
-  // Startwert speichern
-  if (!localStorage.getItem("startGas")) {
-    localStorage.setItem("startGas", rest);
-  }
-
-  let prozent = (rest / maxGas) * 100;
-
-  if (prozent > 100) prozent = 100;
-
-  document.getElementById("output").innerText =
-    "Restgas: " +
-    rest.toFixed(2) +
-    " kg (" +
-    prozent.toFixed(1) +
-    "%)";
-
-  // Warnung
-  let warnText = "";
-
-  if (prozent < 10) {
-    warnText = "🔴 FAST LEER!";
-  }
-  else if (prozent < 20) {
-    warnText = "⚠️ Bald leer";
-  }
-
-  document.getElementById("warnung").innerText =
-    warnText;
-
-  // Countdown
-  clearInterval(countdownInterval);
-
-  if (!isNaN(verbrauch) && verbrauch > 0) {
-
-    let stunden = rest / verbrauch;
-    let tage = stunden / 24;
-
-    document.getElementById("dauer").innerText =
-      "Hält ca.: " +
-      stunden.toFixed(1) +
-      " h (~" +
-      tage.toFixed(1) +
-      " Tage)";
-
-    let sekunden = stunden * 3600;
-
-    countdownInterval = setInterval(() => {
-
-      if (sekunden <= 0) {
-
-        document.getElementById("countdown").innerText =
-          "Gas leer!";
-
-        clearInterval(countdownInterval);
-
-        return;
+      if (liste.length) {
+        flaschen = liste.map((f, i) => Object.assign(leereFlasche(), f, {
+          felder: Object.assign({ name: "Flasche " + (i + 1) }, f.felder)
+        }));
+        aktiv = flaschen[inhalt.aktiv] ? inhalt.aktiv : 0;
+        daten = flaschen[aktiv];
       }
-
-      let h = Math.floor(sekunden / 3600);
-      let m = Math.floor((sekunden % 3600) / 60);
-      let s = Math.floor(sekunden % 60);
-
-      document.getElementById("countdown").innerText =
-        "Leer in: " +
-        h + "h " +
-        m + "m " +
-        s + "s";
-
-      sekunden--;
-
-    }, 1000);
-  }
-
-  // Kosten
-  let startGas =
-    parseFloat(localStorage.getItem("startGas"));
-
-  if (!isNaN(preis) && !isNaN(startGas)) {
-
-    let preisProKg = preis / maxGas;
-    let verbraucht = startGas - rest;
-
-    if (verbraucht > 0) {
-
-      let kosten = verbraucht * preisProKg;
-
-      document.getElementById("kostenVerbraucht").innerText =
-        "💸 Verbraucht: " +
-        kosten.toFixed(2) +
-        " €";
+    } else {
+      alteDatenUebernehmen();
     }
+  } catch (e) {
+    console.warn("Gespeicherte Daten nicht lesbar", e);
   }
 
-  // Verlauf
-  let verlauf =
-    JSON.parse(localStorage.getItem("verlauf")) || [];
+  felderFuellen();
+}
 
-  verlauf.push({
-    zeit: Date.now(),
-    rest: rest
+function felderFuellen() {
+  FELDER.forEach(id => el(id).value = daten.felder[id] || "");
+
+  const option = [...el("grill").options].find(o => o.text === daten.grill);
+  (option || el("grill").options[0]).selected = true;
+}
+
+// Verlauf aus der ersten Version der App übernehmen
+function alteDatenUebernehmen() {
+  const alt = JSON.parse(localStorage.getItem("verlauf"));
+  if (!Array.isArray(alt)) return;
+
+  // Nur Messungen seit dem letzten Flaschenwechsel
+  let start = 0;
+  for (let i = 1; i < alt.length; i++) {
+    if (alt[i].rest > alt[i - 1].rest + 0.05) start = i;
+  }
+
+  daten.verlauf = alt.slice(start);
+  ["verlauf", "lastRest", "lastTime", "startGas"]
+    .forEach(name => localStorage.removeItem(name));
+}
+
+// ---------- Mehrere Flaschen ----------
+
+const flaschenName = i => flaschen[i].felder.name || "Flasche " + (i + 1);
+
+function flascheWaehlen(i) {
+  aktiv = i;
+  daten = flaschen[i];
+  el("meldung").innerText = "";
+  felderFuellen();
+  speichern();
+  anzeigen();
+  timerAnzeigen();
+}
+
+function flascheHinzufuegen() {
+  speichern();
+
+  let nr = flaschen.length + 1;
+  while (flaschen.some(f => f.felder.name === "Flasche " + nr)) nr++;
+
+  flaschen.push(leereFlasche("Flasche " + nr));
+  flascheWaehlen(flaschen.length - 1);
+}
+
+function flascheEntfernen() {
+  if (!confirm("„" + flaschenName(aktiv) + "“ mit allen Messungen entfernen?")) return;
+
+  flaschen.splice(aktiv, 1);
+  flascheWaehlen(Math.max(0, aktiv - 1));
+}
+
+const farbe = prozent => prozent > 50 ? "green" : prozent > 20 ? "yellow" : "red";
+
+function uebersichtAnzeigen() {
+  el("entfernenBtn").hidden = flaschen.length < 2;
+
+  // Knöpfe wiederverwenden, damit Antippen während des Countdowns klappt
+  const box = el("flaschen");
+  while (box.children.length > flaschen.length) box.lastChild.remove();
+  while (box.children.length < flaschen.length) {
+    const i = box.children.length;
+    const knopf = document.createElement("button");
+    knopf.innerHTML = '<b></b><span></span><span class="mini"><span></span></span>';
+    knopf.onclick = () => { speichern(); flascheWaehlen(i); };
+    box.append(knopf);
+  }
+
+  flaschen.forEach((f, i) => {
+    const [name, text, mini] = box.children[i].children;
+    const letzte = f.verlauf[f.verlauf.length - 1];
+    const maxGas = parseFloat(f.felder.maxGas);
+    const zeile = [];
+
+    if (f.grill) zeile.push(f.grill);
+
+    if (letzte && maxGas > 0) {
+      const prozent = Math.min(100, letzte.rest / maxGas * 100);
+      zeile.push(komma(letzte.rest, 1) + " kg (" + komma(prozent, 0) + " %)");
+      mini.firstChild.style.width = prozent + "%";
+      mini.firstChild.className = farbe(prozent);
+    } else {
+      zeile.push("noch nicht gewogen");
+    }
+    mini.hidden = !(letzte && maxGas > 0);
+
+    if (f.timerStart) {
+      const sek = restSekunden(f);
+      zeile.push("🔥 an" + (sek === null ? "" : sek <= 0
+        ? ", müsste leer sein!"
+        : ", leer in " + Math.floor(sek / 3600) + "h " + Math.floor(sek % 3600 / 60) + "m"));
+    }
+
+    name.textContent = flaschenName(i);
+    text.textContent = zeile.join(" · ");
+    box.children[i].className = "karte" + (i === aktiv ? " aktiv" : "");
+    box.children[i].setAttribute("aria-pressed", i === aktiv);
   });
+}
 
-  localStorage.setItem(
-    "verlauf",
-    JSON.stringify(verlauf)
-  );
+// ---------- Auswahl ----------
 
-  let verlaufText =
-    "<b>📊 Verlauf:</b><br><br>";
+function presetSetzen() {
+  if (el("preset").value) el("maxGas").value = el("preset").value;
+  speichern();
+}
 
-  verlauf.slice(-5).reverse().forEach(e => {
+function grillSetzen() {
+  if (el("grill").value) el("verbrauch").value = el("grill").value;
+  speichern();
+  anzeigen();
+}
 
-    let d = new Date(e.zeit);
+// ---------- Grillzeit ----------
 
-    verlaufText +=
-      d.toLocaleString() +
-      " → " +
-      e.rest.toFixed(2) +
-      " kg<br>";
-  });
-
-  document.getElementById("verlauf").innerHTML =
-    verlaufText;
-
-  // Balken
-  let bar = document.getElementById("bar");
-
-  bar.style.width = prozent + "%";
-
-  bar.className = "bar";
-
-  if (prozent > 50) {
-    bar.classList.add("green");
+function gegrillteStunden(f = daten) {
+  if (f.timerStart) {
+    return f.timerBasis + (Date.now() - f.timerStart) / 3600000;
   }
-  else if (prozent > 20) {
-    bar.classList.add("yellow");
+  return parseFloat(f.felder.stunden) || 0;
+}
+
+// Sekunden, bis die Flasche leer ist (null = nicht berechenbar)
+function restSekunden(f) {
+  const letzte = f.verlauf[f.verlauf.length - 1];
+  const verbrauch = parseFloat(f.felder.verbrauch);
+
+  if (!letzte || !(verbrauch > 0)) return null;
+  return Math.floor((letzte.rest / verbrauch - gegrillteStunden(f)) * 3600);
+}
+
+function timerUmschalten() {
+  if (daten.timerStart) {
+    timerStoppen();
+  } else {
+    daten.timerBasis = zahl("stunden") || 0;
+    daten.timerStart = Date.now();
   }
-  else {
-    bar.classList.add("red");
+
+  speichern();
+  timerAnzeigen();
+}
+
+function timerStoppen() {
+  if (!daten.timerStart) return;
+  el("stunden").value = gegrillteStunden().toFixed(3);
+  daten.timerStart = null;
+}
+
+function timerAnzeigen() {
+  const an = !!daten.timerStart;
+
+  el("timerBtn").innerText = an ? "⏹️ Grill aus" : "▶️ Grill an";
+  el("timerBtn").classList.toggle("an", an);
+  el("stunden").readOnly = an;
+
+  clearInterval(timerInterval);
+  if (flaschen.some(f => f.timerStart)) timerInterval = setInterval(tick, 1000);
+  tick();
+}
+
+function tick() {
+  uebersichtAnzeigen();
+
+  if (!daten.timerStart) {
+    el("countdown").innerText = "";
+    return;
+  }
+
+  el("stunden").value = gegrillteStunden().toFixed(3);
+
+  const sekunden = restSekunden(daten);
+
+  if (sekunden === null) {
+    el("countdown").innerText = "";
+  } else if (sekunden <= 0) {
+    el("countdown").innerText = "Gas müsste leer sein!";
+  } else {
+    el("countdown").innerText =
+      "Leer in: " +
+      Math.floor(sekunden / 3600) + "h " +
+      Math.floor((sekunden % 3600) / 60) + "m " +
+      (sekunden % 60) + "s";
   }
 }
+
+// ---------- Neue Flasche / Rückgängig ----------
+
+function resetFlasche() {
+  if (!confirm("„" + flaschenName(aktiv) + "“ gegen eine volle Flasche getauscht? Der bisherige Verlauf wird gelöscht.")) return;
+
+  daten.verlauf = [];
+  daten.timerStart = null;
+  // Grill, Preis, Flaschentyp und Verbrauch gelten meist weiter
+  ["tara", "gesamt", "stunden"].forEach(id => el(id).value = "");
+  el("meldung").innerText = "";
+
+  speichern();
+  anzeigen();
+  timerAnzeigen();
+}
+
+function letzteLoeschen() {
+  if (!confirm("Letzte Messung löschen?")) return;
+
+  const weg = daten.verlauf.pop();
+
+  // Grillzeit und vorherigen Verbrauch zurückholen
+  if (weg && weg.stunden) {
+    timerStoppen();
+    el("stunden").value = +((zahl("stunden") || 0) + weg.stunden).toFixed(3);
+    el("verbrauch").value = weg.verbrauchVorher || "";
+  }
+  el("meldung").innerText = "";
+
+  speichern();
+  anzeigen();
+  timerAnzeigen();
+}
+
+// ---------- Messung ----------
+
+function berechnen() {
+  const tara = zahl("tara");
+  const gesamt = zahl("gesamt");
+  const maxGas = zahl("maxGas");
+  let meldung = "";
+
+  if (isNaN(tara) || isNaN(gesamt) || !(maxGas > 0)) {
+    el("meldung").innerText =
+      "Bitte Leergewicht, aktuelles Gewicht und max. Gasfüllung eingeben!";
+    return;
+  }
+
+  // Auf Gramm runden, damit gleiche Gewichte auch gleich sind
+  const rest = Math.round((gesamt - tara) * 1000) / 1000;
+
+  if (tara < 0 || rest < 0) {
+    el("meldung").innerText =
+      "Fehlerhafte Werte! Das aktuelle Gewicht muss über dem Leergewicht liegen.";
+    return;
+  }
+
+  if (rest > maxGas * 1.1) {
+    meldung = "⚠️ Mehr Gas, als in die Flasche passt. Stimmt das Leergewicht?";
+  }
+
+  timerStoppen();
+
+  let letzte = daten.verlauf[daten.verlauf.length - 1];
+
+  if (letzte && rest > letzte.rest + 0.05 &&
+      confirm("Es ist mehr Gas da als bei der letzten Messung. Hast du die Flasche gewechselt?")) {
+    daten.verlauf = [];
+    el("stunden").value = "";
+    letzte = null;
+  }
+
+  const stunden = zahl("stunden") || 0;
+  let messung = letzte;
+  let vorher = daten.verlauf[daten.verlauf.length - 2];
+
+  // Gleiches Gewicht wie zuletzt: keine doppelte Messung anlegen
+  if (!letzte || rest !== letzte.rest) {
+    messung = { zeit: Date.now(), rest: rest };
+    vorher = letzte;
+    daten.verlauf.push(messung);
+  }
+
+  // Tatsächlicher Verbrauch = verbrauchtes Gas / gegrillte Stunden
+  if (vorher && vorher.rest > messung.rest && !messung.stunden) {
+    if (stunden > 0) {
+      messung.stunden = stunden;
+      messung.verbrauchVorher = el("verbrauch").value;
+      el("verbrauch").value = ((vorher.rest - messung.rest) / stunden).toFixed(2);
+      el("stunden").value = "";
+    } else if (!meldung) {
+      meldung = "ℹ️ Trage die gegrillten Stunden ein und tippe nochmal auf „Berechnen“, dann wird dein Verbrauch berechnet.";
+    }
+  } else if (!vorher && messung !== letzte) {
+    // Erste Messung: Grillzeit davor zählt nicht
+    el("stunden").value = "";
+  }
+
+  el("meldung").innerText = meldung;
+  speichern();
+  anzeigen();
+  timerAnzeigen();
+}
+
+// ---------- Anzeige ----------
+
+function anzeigen() {
+  uebersichtAnzeigen();
+
+  const letzte = daten.verlauf[daten.verlauf.length - 1];
+  const maxGas = zahl("maxGas");
+  const verbrauch = zahl("verbrauch");
+  const preis = zahl("preis");
+
+  ["output", "dauer", "warnung", "kostenVerbraucht"]
+    .forEach(id => el(id).innerText = "");
+  el("barContainer").hidden = !letzte || !(maxGas > 0);
+  el("verlaufBox").hidden = !letzte;
+
+  if (!letzte) return;
+
+  el("verlauf").innerText = daten.verlauf.slice(-5).reverse().map(e =>
+    new Date(e.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) +
+    " → " + komma(e.rest, 2) + " kg" +
+    (e.stunden ? " (" + komma(e.stunden, 1) + " h gegrillt)" : "")
+  ).join("\n");
+
+  if (verbrauch > 0) {
+    el("dauer").innerText =
+      "Reicht ca. für " + komma(letzte.rest / verbrauch, 1) + " Stunden Grillen";
+  }
+
+  if (!(maxGas > 0)) return;
+
+  const prozent = Math.min(100, letzte.rest / maxGas * 100);
+
+  el("output").innerText =
+    "Restgas: " + komma(letzte.rest, 2) + " kg (" + komma(prozent, 1) + " %)";
+
+  if (prozent < 10) el("warnung").innerText = "🔴 FAST LEER!";
+  else if (prozent < 20) el("warnung").innerText = "⚠️ Bald leer";
+
+  const verbraucht = Math.max(...daten.verlauf.map(e => e.rest)) - letzte.rest;
+
+  if (preis > 0 && verbraucht > 0) {
+    el("kostenVerbraucht").innerText =
+      "💸 Verbraucht: " + komma(verbraucht * preis / maxGas, 2) + " €";
+  }
+
+  el("bar").style.width = prozent + "%";
+  el("bar").className =
+    "bar " + farbe(prozent);
+}
+
+// ---------- Start ----------
+
+laden();
+anzeigen();
+timerAnzeigen();
+
+FELDER.forEach(id => el(id).addEventListener("input", speichern));
+el("name").addEventListener("input", uebersichtAnzeigen);
+["preis", "maxGas", "verbrauch", "preset"].forEach(id =>
+  el(id).addEventListener("change", anzeigen));
 
 </script>
 
